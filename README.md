@@ -7,22 +7,17 @@ from `stdin` (or other sources like files) for competitive programming easier th
 the `input!` macro.
 
 ```rust
-use cpproio::{AutoSource, Source, ty};
-use cpproio::marker::{Arr, Usize1};
+use cpproio::{arr, input, AutoSource, Source};
+use cpproio::marker::Usize1;
 use std::io::Cursor;
 
-let mut source = AutoSource::new(Cursor::new("
-3 3
-1 2
-2 3
-3 1
-"))
+let mut source = AutoSource::new(Cursor::new("3 3\n1 2\n2 3\n3 1"));
 
 input! {
     &mut source,
     n: usize,
     m: usize,
-    edges: Arr(ty!((Usize1, Usize1)), m),
+    dyn edges: arr!((Usize1, Usize1); m),
 }
 
 assert_eq!(n, 3);

@@ -1,7 +1,8 @@
 //! Special marker types for reading
 
-use crate::{next_token_unwrap, DynReadable, Readable, Source};
-use std::{io::Read, marker::PhantomData};
+use crate::{DynReadable, Readable, Source, next_token_unwrap};
+use std::io::Read;
+use std::marker::PhantomData;
 
 /// A marker type for reading input as bytes using [`Readable`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,42 +44,94 @@ impl Readable for Isize1 {
     }
 }
 
-/// A shorthand for `std::marker::PhantomData::<T>`.
-///
-/// Since [`PhantomData`] implements [`DynReadable`], this macro can be used in
-/// places where a [`DynReadable`] value is needed although the type implements
-/// [`Readable`] which parses using the type signature.
-#[macro_export]
-macro_rules! ty {
-    ($ty:ty) => {
-        std::marker::PhantomData::<$ty>
-    };
-}
-
 impl<T: Readable> DynReadable for PhantomData<T> {
     type Output = T::Output;
 
-    fn read<R: Read, I: Source<R>>(&self, source: &mut I) -> Self::Output {
+    fn read<R: Read, S: Source<R>>(&self, source: &mut S) -> Self::Output {
         T::read(source)
     }
 }
 
-/// A generic wrapper struct for reading repeated values with [`DynReadable`].
+/// Returns a runtime configuration for arrays and multidimensional arrays to use
+/// with [`DynReadable`].
 ///
-/// Unlike [`Readable`] for [`[T; N]`], the length can be a runtime value. Unlike
-/// [`Readable`] for [`Vec<T>`], the length does not need to be the next token.
+/// The configuration will be read into a nested [`Vec`] with dimensions equal to
+/// the dimensions passed into this macro from left to right.
 ///
-/// This struct can be nested to parse multidimensional arrays. Since the first
-/// field representing the reading configuration so it can be nestable instead of
-/// a type, you use it with [`ty!`] as `Arr(ty!(T), n)` or
-/// `Arr(Arr(ty!(T), n), m)`.
-#[derive(Debug, Clone, Copy)]
-pub struct Arr<T>(pub T, pub usize);
+/// # Syntax
+/// ```ignore
+/// arr!(T; N, [M, ...])
+/// ```
+/// - `T`: The inner type, must implements [`Readable`]
+/// - `N, [M, ...]`: Dimensions of the array, passed in row-major order.
+///
+/// # Examples
+/// ```
+/// use cpproio::{arr, input, FullSource, Source};
+/// use std::io::Cursor;
+///
+/// let mut source = FullSource::new(Cursor::new("2 3\n1 2 3\n 4 5 6"));
+/// input! {
+///     &mut source,
+///     n: usize,
+///     m: usize,
+///     dyn a: arr!(i32; n, m),
+/// }
+///
+/// assert_eq!(a, vec![vec![1, 2, 3], vec![4, 5, 6]]);
+/// ```
+#[macro_export]
+macro_rules! arr {
+    (@tuple) => {
+        ()
+    };
+    (@tuple $val:expr) => {
+        ($val, ())
+    };
+    (@tuple $val:expr, $($rest:expr),*) => {
+        ($val, $crate::arr!(@tuple $($rest),*))
+    };
+    ($ty:ty $(;)?) => { compile_error!("missing array dimensions") };
+    ($ty:ty; $($dim:expr),*) => {
+        $crate::marker::__array::__Array($crate::arr!(@tuple $($dim),*), std::marker::PhantomData::<$ty>)
+    };
+    ($($bad:tt)*) => {
+        compile_error!("invalid syntax for `arr!`")
+    }
+}
 
-impl<T: DynReadable> DynReadable for Arr<T> {
-    type Output = Vec<T::Output>;
+#[doc(hidden)]
+pub mod __array {
+    use crate::{DynReadable, Readable};
+    use std::io::Read;
+    use std::marker::PhantomData;
 
-    fn read<R: Read, I: Source<R>>(&self, source: &mut I) -> Self::Output {
-        (0..self.1).map(|_| self.0.read(source)).collect::<Vec<_>>()
+    #[derive(Clone, Copy)]
+    pub struct __Array<T: Readable, D: Copy>(pub D, pub PhantomData<T>);
+
+    impl<T: Readable> DynReadable for __Array<T, ()> {
+        type Output = T::Output;
+
+        fn read<R: std::io::prelude::Read, S: crate::Source<R>>(
+            &self,
+            source: &mut S,
+        ) -> Self::Output {
+            T::read(source)
+        }
+    }
+
+    impl<T: Readable, D: Copy> DynReadable for __Array<T, (usize, D)>
+    where
+        __Array<T, D>: DynReadable,
+    {
+        type Output = Vec<<__Array<T, D> as DynReadable>::Output>;
+
+        fn read<R: Read, S: crate::Source<R>>(&self, source: &mut S) -> Self::Output {
+            (0..self.0.0)
+                .map(|_| {
+                    <__Array<T, D> as DynReadable>::read(&__Array(self.0.1, PhantomData), source)
+                })
+                .collect::<Vec<_>>()
+        }
     }
 }

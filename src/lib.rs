@@ -27,8 +27,8 @@
 //! from an input source in a concise, declarative way.
 //!
 //! ```
-//! use cpproio::{input, ty, FullSource, Source};
-//! use cpproio::marker::{Arr, Usize1};
+//! use cpproio::{arr, input, FullSource, Source};
+//! use cpproio::marker::Usize1;
 //! use std::io::Cursor;
 //!
 //! let mut source = FullSource::new(Cursor::new("2 5 3\n1 2 3 4 5"));
@@ -44,7 +44,7 @@
 //!     &mut source,
 //!     n: usize,
 //!     k: Usize1,
-//!     mut dyn a: Arr(ty!(i64), n),
+//!     mut dyn a: arr!(i64; n),
 //! }
 //! a[k] -= x;
 //!
@@ -67,6 +67,10 @@
 //! release builds for performance (still memory safe - not UB). If the submission
 //! somehow encounters bad input, it will either panic (for validations required
 //! for safety) or give wrong values.
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct _Doctest;
 
 pub mod marker;
 mod readable;
@@ -280,8 +284,7 @@ pub type AutoSource<R> = FullSource<R>;
 ///
 /// ```
 /// use std::io::Cursor;
-/// use cpproio::{input, ty, Source, LineSource};
-/// use cpproio::marker::Arr;
+/// use cpproio::{arr, input, Source, LineSource};
 ///
 /// let cursor = Cursor::new("\r\n  3 5\n1   4  7\n0  2 3 6 8   ");
 /// let mut source = LineSource::new(cursor);
@@ -290,8 +293,8 @@ pub type AutoSource<R> = FullSource<R>;
 ///     &mut source,
 ///     n: usize,
 ///     m: usize,
-///     dyn a: Arr(ty!(i64), n),
-///     dyn b: Arr(ty!(i64), m),
+///     dyn a: arr!(i64; n),
+///     dyn b: arr!(i64; m),
 /// }
 ///
 /// let mut i = 0;
@@ -324,19 +327,19 @@ macro_rules! input {
     ($src:expr $(,)?) => {};
     ($src:expr, $var:ident: $ty:ty $(, $($rest:tt)*)?) => {
         let $var = <$ty as cpproio::Readable>::read($src);
-        input!($src, $($($rest)*)?);
+        $crate::input!($src, $($($rest)*)?);
     };
     ($src:expr, mut $var:ident: $ty:ty $(, $($rest:tt)*)?) => {
         let mut $var = <$ty as cpproio::Readable>::read($src);
-        input!($src, $($($rest)*)?);
+        $crate::input!($src, $($($rest)*)?);
     };
     ($src:expr, dyn $var:ident: $val:expr $(, $($rest:tt)*)?) => {
         let $var = cpproio::DynReadable::read(&$val, $src);
-        input!($src, $($($rest)*)?);
+        $crate::input!($src, $($($rest)*)?);
     };
     ($src:expr, mut dyn $var:ident: $val:expr $(, $($rest:tt)*)?) => {
         let mut $var = cpproio::DynReadable::read(&$val, $src);
-        input!($src, $($($rest)*)?);
+        $crate::input!($src, $($($rest)*)?);
     };
     ($($bad:tt)*) => {
         compile_error!("invalid syntax for `input!`")

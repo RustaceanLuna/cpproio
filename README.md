@@ -1,4 +1,8 @@
 # `cpproio`
+
+[![Crates.io](https://img.shields.io/crates/v/cpproio.svg)](https://crates.io/crates/cpproio)
+[![docs.rs](https://img.shields.io/docsrs/cpproio)](https://docs.rs/cpproio)
+
 A lightweight library providing I/O functionalities for competitive programming in Rust
 
 ## Introduction

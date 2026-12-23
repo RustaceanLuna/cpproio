@@ -8,7 +8,7 @@
 //! and [`DynReadable`] traits.
 //!
 //! This crate provides [`FullSource`] and [`LineSource`], both implementing the
-//! [`Source`] trait. There are also [`AutoSource`] which alias to either sources
+//! [`Source`] trait. There is also [`AutoSource`] which alias to either sources
 //! depending on build profile. Check their documentation for more details.
 //!
 //! There are 2 traits for reading values from tokens:
@@ -70,7 +70,7 @@
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
-struct _Doctest;
+struct _ReadmeDoctest;
 
 pub mod marker;
 mod readable;

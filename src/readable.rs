@@ -1,4 +1,4 @@
-use crate::{next_token_unwrap, Source};
+use crate::{Source, next_token_unwrap};
 use std::io::Read;
 
 /// A trait for types that can be read with tokens from an [`Source`].
@@ -116,7 +116,7 @@ macro_rules! impl_readable_std {
     }
 }
 
-impl_readable_std!(String, f32, f64);
+impl_readable_std!(String, char, f32, f64);
 
 macro_rules! impl_readable_tuple {
     ($first:ident $(, $rest:ident)*) => {
